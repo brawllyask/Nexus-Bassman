@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.env
+
+# Banco de dados local (criado automaticamente ao iniciar app.py)
+links_database.db
+*.db
+*.sqlite
+
+# Binário local do Cloudflare Tunnel (55 MB)
+cloudflared.exe
+
+# Sistema / IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
