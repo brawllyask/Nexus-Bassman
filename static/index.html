@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Nexus Hub • Console Central</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/><path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/></svg>">
+  <link rel="stylesheet" href="/static/style.css?v=2.6">
+  <!-- Lucide Icons & Marked Markdown via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+  <!-- ========================================================
+       1. TELA DE LOGIN
+       ======================================================== -->
+  <div id="viewLogin" class="app-view login-container active">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-badge-icon">
+          <i data-lucide="command" style="width: 28px; height: 28px;"></i>
+        </div>
+        <h2 class="login-title">Nexus Hub</h2>
+        <p class="login-subtitle">Console Central de Serviços & Módulos</p>
+      </div>
+
+      <div id="loginErrorMessage" class="login-error"></div>
+
+      <form id="formLogin" onsubmit="handleLoginSubmit(event)">
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label class="form-label" for="loginUsername">Usuário</label>
+          <div style="position: relative;">
+            <i data-lucide="user" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--text-dim);"></i>
+            <input 
+              type="text" 
+              id="loginUsername" 
+              class="form-input" 
+              style="padding-left: 38px;" 
+              placeholder="admin" 
+              required 
+              autocomplete="username"
+            >
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 22px;">
+          <label class="form-label" for="loginPassword">Senha</label>
+          <div style="position: relative;">
+            <i data-lucide="lock" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--text-dim);"></i>
+            <input 
+              type="password" 
+              id="loginPassword" 
+              class="form-input" 
+              style="padding-left: 38px;" 
+              placeholder="••••••••" 
+              required 
+              autocomplete="current-password"
+            >
+          </div>
+        </div>
+
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary" style="width: 100%; height: 42px; font-weight: 600;">
+          <span>Entrar no Sistema</span>
+          <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
+        </button>
+      </form>
+
+      <div class="login-tip-box">
+        🔑 <strong>Acesso inicial padrão:</strong><br>
+        Usuário: <code style="color:var(--primary);">admin</code> | Senha: <code style="color:var(--primary);">admin</code>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ========================================================
+       2. TELA INICIAL (NEXUS HUB - MÓDULOS GLPI)
+       ======================================================== -->
+  <div id="viewHome" class="app-view app-view-block portal-layout">
+    
+    <!-- Topbar do Portal -->
+    <header class="portal-nav">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="brand-icon" style="width: 36px; height: 36px; border-radius: 9px;">
+          <i data-lucide="command" style="width: 18px; height: 18px;"></i>
+        </div>
+        <div>
+          <span style="font-weight: 700; font-size: 1.1rem; color: var(--text-main);">Nexus Hub</span>
+          <span style="display: block; font-size: 0.72rem; color: var(--text-dim);">Console Central de Serviços</span>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <button class="btn-icon" onclick="toggleTheme()" title="Alternar tema">
+          <i data-lucide="moon" class="themeIcon"></i>
+        </button>
+
+        <!-- User Profile Dropdown -->
+        <div class="user-menu-wrapper">
+          <div class="user-pill" onclick="toggleUserDropdown('dropdownHome')">
+            <i data-lucide="user-check" style="width: 15px; height: 15px; color: var(--success);"></i>
+            <span class="userNameDisplay">Administrador</span>
+            <i data-lucide="chevron-down" style="width: 14px; height: 14px; color: var(--text-dim);"></i>
+          </div>
+
+          <div id="dropdownHome" class="user-dropdown">
+            <div class="user-dropdown-item admin-only-item" id="dropdownAdminItem" onclick="openAdminModal()" style="display: none;">
+              <i data-lucide="shield-check" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              <span>Administração</span>
+            </div>
+            <div class="user-dropdown-item" onclick="openChangePasswordModal()">
+              <i data-lucide="key" style="width: 15px; height: 15px;"></i>
+              <span>Alterar Senha</span>
+            </div>
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 4px 0;">
+            <div class="user-dropdown-item danger" onclick="handleLogout()">
+              <i data-lucide="log-out" style="width: 15px; height: 15px;"></i>
+              <span>Sair (Logout)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Conteúdo do Portal -->
+    <main class="portal-content">
+      
+      <div class="portal-hero">
+        <h1>
+          <span>Olá, <span class="userNameDisplay">Administrador</span></span>
+          <span style="font-size: 1.5rem;">👋</span>
+        </h1>
+        <p>Selecione um ambiente abaixo para acessar suas ferramentas e utilitários:</p>
+      </div>
+
+      <!-- BOTÕES DE REDIRECIONAMENTO PARA CADA AMBIENTE -->
+      <div class="portal-launcher-grid" id="portalLauncherGrid">
+        
+        <!-- BOTÃO 1: HOME -->
+        <button type="button" class="portal-launcher-btn" id="btnLaunchHome" onclick="switchView('pageHome')">
+          <div class="launcher-btn-icon launcher-icon-home">
+            <i data-lucide="home" style="width: 26px; height: 26px;"></i>
+          </div>
+          <div class="launcher-btn-content">
+            <div class="launcher-btn-title-row">
+              <span class="launcher-btn-title">Home</span>
+            </div>
+            <span class="launcher-btn-desc">Uso Doméstico & Rotinas do Lar</span>
+          </div>
+          <div class="launcher-btn-arrow">
+            <i data-lucide="chevron-right" style="width: 18px; height: 18px;"></i>
+          </div>
+        </button>
+
+        <!-- BOTÃO 2: TRABALHO -->
+        <button type="button" class="portal-launcher-btn" id="btnLaunchWork" onclick="switchView('pageWork')">
+          <div class="launcher-btn-icon launcher-icon-work">
+            <i data-lucide="briefcase" style="width: 26px; height: 26px;"></i>
+          </div>
+          <div class="launcher-btn-content">
+            <div class="launcher-btn-title-row">
+              <span class="launcher-btn-title">Trabalho</span>
+              <span class="glpi-status-badge active" style="font-size: 0.65rem;">Ativo</span>
+            </div>
+            <span class="launcher-btn-desc">Concentrador de URLs & Ferramentas</span>
+          </div>
+          <div class="launcher-btn-arrow">
+            <i data-lucide="chevron-right" style="width: 18px; height: 18px;"></i>
+          </div>
+        </button>
+
+        <!-- BOTÃO 3: MÚSICA -->
+        <button type="button" class="portal-launcher-btn" id="btnLaunchMusic" onclick="switchView('pageMusic')">
+          <div class="launcher-btn-icon launcher-icon-music">
+            <i data-lucide="music" style="width: 26px; height: 26px;"></i>
+          </div>
+          <div class="launcher-btn-content">
+            <div class="launcher-btn-title-row">
+              <span class="launcher-btn-title">Música</span>
+            </div>
+            <span class="launcher-btn-desc">Áudio, Streaming & Playlists</span>
+          </div>
+          <div class="launcher-btn-arrow">
+            <i data-lucide="chevron-right" style="width: 18px; height: 18px;"></i>
+          </div>
+        </button>
+
+        <!-- BOTÃO 4: PESSOAL -->
+        <button type="button" class="portal-launcher-btn" id="btnLaunchPersonal" onclick="switchView('pagePersonal')">
+          <div class="launcher-btn-icon launcher-icon-personal">
+            <i data-lucide="user" style="width: 26px; height: 26px;"></i>
+          </div>
+          <div class="launcher-btn-content">
+            <div class="launcher-btn-title-row">
+              <span class="launcher-btn-title">Pessoal</span>
+              <span class="glpi-status-badge active" style="font-size: 0.65rem;">Ativo</span>
+            </div>
+            <span class="launcher-btn-desc">Aulas de Contrabaixo & Estudos Pessoais</span>
+          </div>
+          <div class="launcher-btn-arrow">
+            <i data-lucide="chevron-right" style="width: 18px; height: 18px;"></i>
+          </div>
+        </button>
+
+      </div>
+
+      <!-- BARRA DE ADMINISTRAÇÃO (ABAIXO DOS BOTÕES) -->
+      <div class="portal-admin-bar" id="portalAdminSection" style="display: none;">
+        <div class="admin-bar-info">
+          <div class="admin-bar-icon">
+            <i data-lucide="shield-check" style="width: 20px; height: 20px;"></i>
+          </div>
+          <div>
+            <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+              <span>Administração do Sistema</span>
+              <span class="badge-admin">Gestão de Usuários</span>
+            </div>
+            <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;">
+              Criar novos usuários e definir quais ambientes (Home, Trabalho, Música, Pessoal) cada um poderá visualizar
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-secondary btn-sm" onclick="openAdminModal()">
+          <i data-lucide="users" style="width: 15px; height: 15px; color: var(--primary);"></i>
+          <span>Gerenciar Usuários & Acessos</span>
+          <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
+        </button>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ========================================================
+       3. PÁGINA DEDICADA: HOME (USO DOMÉSTICO)
+       ======================================================== -->
+  <div id="viewPageHome" class="app-view app-view-block portal-layout">
+    <header class="portal-nav">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <button class="btn btn-secondary btn-sm" onclick="switchView('home')" title="Voltar à tela inicial">
+          <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+          <span>Voltar ao Início</span>
+        </button>
+        <div style="height: 20px; width: 1px; background: var(--border-color);"></div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="brand-icon" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(16, 185, 129, 0.15); color: #10b981;">
+            <i data-lucide="home" style="width: 17px; height: 17px;"></i>
+          </div>
+          <div>
+            <span style="font-weight: 700; font-size: 1.05rem; color: var(--text-main);">Home</span>
+            <span style="display: block; font-size: 0.70rem; color: var(--text-dim);">Ambiente Doméstico</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <button class="btn-icon" onclick="toggleTheme()" title="Alternar tema">
+          <i data-lucide="moon" class="themeIcon"></i>
+        </button>
+
+        <div class="user-menu-wrapper">
+          <div class="user-pill" onclick="toggleUserDropdown('dropdownPageHome')">
+            <i data-lucide="user-check" style="width: 15px; height: 15px; color: var(--success);"></i>
+            <span class="userNameDisplay">Administrador</span>
+            <i data-lucide="chevron-down" style="width: 14px; height: 14px; color: var(--text-dim);"></i>
+          </div>
+          <div id="dropdownPageHome" class="user-dropdown">
+            <div class="user-dropdown-item admin-only-item" onclick="openAdminModal()" style="display: none;">
+              <i data-lucide="shield-check" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              <span>Administração</span>
+            </div>
+            <div class="user-dropdown-item" onclick="openChangePasswordModal()">
+              <i data-lucide="key" style="width: 15px; height: 15px;"></i>
+              <span>Alterar Senha</span>
+            </div>
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 4px 0;">
+            <div class="user-dropdown-item danger" onclick="handleLogout()">
+              <i data-lucide="log-out" style="width: 15px; height: 15px;"></i>
+              <span>Sair (Logout)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="portal-content">
+      <div class="portal-hero">
+        <h1>
+          <span>Ambiente Doméstico</span>
+          <span style="font-size: 1.5rem;">🏡</span>
+        </h1>
+        <p>Recursos, automações e utilitários planejados para o gerenciamento residencial.</p>
+      </div>
+
+      <div class="glpi-panel">
+        <div class="glpi-panel-header">
+          <div class="glpi-panel-title">
+            <i data-lucide="home" style="width: 16px; height: 16px; color: #10b981;"></i>
+            <span>Utilidades & Módulos para o Lar</span>
+          </div>
+          <span class="badge-coming-soon">Em Planejamento</span>
+        </div>
+
+        <div class="glpi-module-list">
+          <div class="placeholder-service-row">
+            <div class="glpi-module-left">
+              <div class="glpi-module-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25);">
+                <i data-lucide="cpu" style="width: 20px; height: 20px;"></i>
+              </div>
+              <div class="glpi-module-info">
+                <div class="glpi-module-name-row">
+                  <span class="glpi-module-name">Automação Residencial & IoT</span>
+                  <span class="badge-coming-soon">Futuro Módulo</span>
+                </div>
+                <span class="glpi-module-tag">Controle de dispositivos inteligentes, iluminação e rotinas</span>
+              </div>
+            </div>
+            <span style="font-size: 0.8rem; color: var(--text-dim); font-style: italic;">Em desenvolvimento</span>
+          </div>
+
+          <div class="placeholder-service-row">
+            <div class="glpi-module-left">
+              <div class="glpi-module-icon" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.25);">
+                <i data-lucide="check-square" style="width: 20px; height: 20px;"></i>
+              </div>
+              <div class="glpi-module-info">
+                <div class="glpi-module-name-row">
+                  <span class="glpi-module-name">Tarefas & Manutenção do Lar</span>
+                  <span class="badge-coming-soon">Futuro Módulo</span>
+                </div>
+                <span class="glpi-module-tag">Gestão de afazeres diários, contas e manutenção preventiva</span>
+              </div>
+            </div>
+            <span style="font-size: 0.8rem; color: var(--text-dim); font-style: italic;">Em desenvolvimento</span>
+          </div>
+
+          <div class="placeholder-service-row">
+            <div class="glpi-module-left">
+              <div class="glpi-module-icon" style="background: rgba(139, 92, 246, 0.12); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.25);">
+                <i data-lucide="shopping-cart" style="width: 20px; height: 20px;"></i>
+              </div>
+              <div class="glpi-module-info">
+                <div class="glpi-module-name-row">
+                  <span class="glpi-module-name">Despesas & Lista de Compras</span>
+                  <span class="badge-coming-soon">Futuro Módulo</span>
+                </div>
+                <span class="glpi-module-tag">Inventário doméstico e controle de itens essenciais</span>
+              </div>
+            </div>
+            <span style="font-size: 0.8rem; color: var(--text-dim); font-style: italic;">Em desenvolvimento</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================
+       4. PÁGINA DEDICADA: TRABALHO (URL HUB & MÓDULOS)
+       ======================================================== -->
+  <div id="viewPageWork" class="app-view app-view-block portal-layout">
+    <header class="portal-nav">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <button class="btn btn-secondary btn-sm" onclick="switchView('home')" title="Voltar à tela inicial">
+          <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+          <span>Voltar ao Início</span>
+        </button>
+        <div style="height: 20px; width: 1px; background: var(--border-color);"></div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="brand-icon" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.15); color: #3b82f6;">
+            <i data-lucide="briefcase" style="width: 17px; height: 17px;"></i>
+          </div>
+          <div>
+            <span style="font-weight: 700; font-size: 1.05rem; color: var(--text-main);">Trabalho</span>
+            <span style="display: block; font-size: 0.70rem; color: var(--text-dim);">Ambiente Profissional & Ferramentas</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <button class="btn-icon" onclick="toggleTheme()" title="Alternar tema">
+          <i data-lucide="moon" class="themeIcon"></i>
+        </button>
+
+        <div class="user-menu-wrapper">
+          <div class="user-pill" onclick="toggleUserDropdown('dropdownPageWork')">
+            <i data-lucide="user-check" style="width: 15px; height: 15px; color: var(--success);"></i>
+            <span class="userNameDisplay">Administrador</span>
+            <i data-lucide="chevron-down" style="width: 14px; height: 14px; color: var(--text-dim);"></i>
+          </div>
+          <div id="dropdownPageWork" class="user-dropdown">
+            <div class="user-dropdown-item admin-only-item" onclick="openAdminModal()" style="display: none;">
+              <i data-lucide="shield-check" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              <span>Administração</span>
+            </div>
+            <div class="user-dropdown-item" onclick="openChangePasswordModal()">
+              <i data-lucide="key" style="width: 15px; height: 15px;"></i>
+              <span>Alterar Senha</span>
+            </div>
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 4px 0;">
+            <div class="user-dropdown-item danger" onclick="handleLogout()">
+              <i data-lucide="log-out" style="width: 15px; height: 15px;"></i>
+              <span>Sair (Logout)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="portal-content">
+      <div class="portal-hero">
+        <h1>
+          <span>Ambiente de Trabalho</span>
+          <span style="font-size: 1.5rem;">💼</span>
+        </h1>
+        <p>Acesse o concentrador de URLs e as ferramentas profissionais disponíveis.</p>
+      </div>
+
+      <div class="glpi-panel">
+        <div class="glpi-panel-header">
+          <div class="glpi-panel-title">
+            <i data-lucide="briefcase" style="width: 16px; height: 16px; color: var(--primary);"></i>
+            <span>Ferramentas & Módulos Disponíveis</span>
+          </div>
+          <span class="glpi-panel-badge">3 Serviços</span>
+        </div>
+
+        <div class="glpi-module-list">
+          
+          <!-- MÓDULO 1: URL Hub -->
+          <div class="glpi-module-item">
+            <div class="glpi-module-left">
+              <div class="glpi-module-icon glpi-icon-blue">
+                <i data-lucide="layers" style="width: 22px; height: 22px;"></i>
+              </div>
+              <div class="glpi-module-info">
+                <div class="glpi-module-name-row">
+                  <span class="glpi-module-name">URL Hub</span>
+                  <span class="glpi-status-badge active">● Módulo Ativo</span>
+                </div>
+                <span class="glpi-module-tag">Concentrador & Gerenciador Inteligente de Links</span>
+              </div>
+            </div>
+
+            <div class="glpi-module-actions">
+              <div class="glpi-tooltip-wrap">
+                <button 
+                  type="button" 
+                  class="glpi-btn-help" 
+                  onclick="openProjectInfoModal('urlhub')" 
+                  title="Sobre o URL Hub"
+                >
+                  <i data-lucide="help-circle" style="width: 16px; height: 16px;"></i>
+                </button>
+                <div class="glpi-tooltip-content">
+                  <strong>URL Hub:</strong> Gerenciador inteligente de favoritos, categorias com cores, nuvem de tags, busca rápida em tempo real (Ctrl+K) e auto-detecção de títulos.
+                </div>
+              </div>
+
+              <button class="btn btn-primary btn-sm" onclick="switchView('urlhub')">
+                <span>Acessar URL Hub</span>
+                <i data-lucide="arrow-right" style="width: 14px; height: 14px;"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- MÓDULO 2: Policy Audit -->
+          <div class="glpi-module-item">
+            <div class="glpi-module-left">
+              <div class="glpi-module-icon glpi-icon-amber">
+                <i data-lucide="shield-check" style="width: 22px; height: 22px;"></i>
+              </div>
+              <div class="glpi-module-info">
+                <div class="glpi-module-name-row">
+                  <span class="glpi-module-name">Policy Audit</span>
+                  <span class="glpi-status-badge neutral">Workspace</span>
+                </div>
+                <span class="glpi-module-tag">Auditoria de Políticas & Regras de Firewall</span>
+              </div>
+            </div>
+
+            <div class="glpi-module-actions">
+              <div class="glpi-tooltip-wrap">
+                <button 
+                  type="button" 
+                  class="glpi-btn-help" 
+                  onclick="openProjectInfoModal('policy')" 
+                  title="Sobre o Policy Audit"
+                >
+                  <i data-lucide="help-circle" style="width: 16px; height: 16px;"></i>
+                </button>
+                <div class="glpi-tooltip-content">
+                  <strong>Policy Audit:</strong> Módulo de inspeção de regras de firewall, análise de risco e relatórios de conformidade.
+                </div>
+              </div>
+
+              <button class="btn btn-secondary btn-sm" onclick="openProjectInfoModal('policy')">
+                <span>Ver Detalhes</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MÓDULO 3: Cloudflare Tunnel -->
+          <div class="glpi-module-item">
+            <div class="glpi-module-left">
+              <div class="glpi-module-icon glpi-icon-cyan">
+                <i data-lucide="globe" style="width: 22px; height: 22px;"></i>
+              </div>
+              <div class="glpi-module-info">
+                <div class="glpi-module-name-row">
+                  <span class="glpi-module-name">Cloudflare Tunnel</span>
+                  <span class="glpi-status-badge active">● Acesso Remoto</span>
+                </div>
+                <span class="glpi-module-tag">Acesso seguro criptografado de ponta a ponta na internet</span>
+              </div>
+            </div>
+
+            <div class="glpi-module-actions">
+              <div class="glpi-tooltip-wrap">
+                <button 
+                  type="button" 
+                  class="glpi-btn-help" 
+                  onclick="openProjectInfoModal('cloudflare')" 
+                  title="Sobre o Cloudflare Tunnel"
+                >
+                  <i data-lucide="help-circle" style="width: 16px; height: 16px;"></i>
+                </button>
+                <div class="glpi-tooltip-content">
+                  <strong>Cloudflare Tunnel:</strong> Publicação segura na web via HTTPS sem abrir portas no roteador, protegida pelo login de autenticação.
+                </div>
+              </div>
+
+              <button class="btn btn-secondary btn-sm" onclick="openProjectInfoModal('cloudflare')">
+                <span>Instruções</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================
+       5. PÁGINA DEDICADA: MÚSICA (ÁUDIO & MÍDIA)
+       ======================================================== -->
+  <div id="viewPageMusic" class="app-view app-view-block portal-layout">
+    <header class="portal-nav">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <button class="btn btn-secondary btn-sm" onclick="switchView('home')" title="Voltar à tela inicial">
+          <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+          <span>Voltar ao Início</span>
+        </button>
+        <div style="height: 20px; width: 1px; background: var(--border-color);"></div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="brand-icon" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(236, 72, 153, 0.15); color: #ec4899;">
+            <i data-lucide="music" style="width: 17px; height: 17px;"></i>
+          </div>
+          <div>
+            <span style="font-weight: 700; font-size: 1.05rem; color: var(--text-main);">Música</span>
+            <span style="display: block; font-size: 0.70rem; color: var(--text-dim);">Ambiente de Áudio & Mídia</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <button class="btn-icon" onclick="toggleTheme()" title="Alternar tema">
+          <i data-lucide="moon" class="themeIcon"></i>
+        </button>
+
+        <div class="user-menu-wrapper">
+          <div class="user-pill" onclick="toggleUserDropdown('dropdownPageMusic')">
+            <i data-lucide="user-check" style="width: 15px; height: 15px; color: var(--success);"></i>
+            <span class="userNameDisplay">Administrador</span>
+            <i data-lucide="chevron-down" style="width: 14px; height: 14px; color: var(--text-dim);"></i>
+          </div>
+          <div id="dropdownPageMusic" class="user-dropdown">
+            <div class="user-dropdown-item admin-only-item" onclick="openAdminModal()" style="display: none;">
+              <i data-lucide="shield-check" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              <span>Administração</span>
+            </div>
+            <div class="user-dropdown-item" onclick="openChangePasswordModal()">
+              <i data-lucide="key" style="width: 15px; height: 15px;"></i>
+              <span>Alterar Senha</span>
+            </div>
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 4px 0;">
+            <div class="user-dropdown-item danger" onclick="handleLogout()">
+              <i data-lucide="log-out" style="width: 15px; height: 15px;"></i>
+              <span>Sair (Logout)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="portal-content">
+      <div class="portal-hero">
+        <h1>
+          <span>Ambiente Musical</span>
+          <span style="font-size: 1.5rem;">🎵</span>
+        </h1>
+        <p>Estações de rádio, playlists e utilitários para produção musical.</p>
+      </div>
+
+      <div class="glpi-panel">
+        <div class="glpi-panel-header">
+          <div class="glpi-panel-title">
+            <i data-lucide="music" style="width: 16px; height: 16px; color: #ec4899;"></i>
+            <span>Serviços de Áudio & Mídia</span>
+          </div>
+          <span class="badge-coming-soon">Em Planejamento</span>
+        </div>
+
+        <div class="glpi-module-list">
+          <div class="placeholder-service-row">
+            <div class="glpi-module-left">
+              <div class="glpi-module-icon" style="background: rgba(236, 72, 153, 0.12); color: #ec4899; border: 1px solid rgba(236, 72, 153, 0.25);">
+                <i data-lucide="radio" style="width: 20px; height: 20px;"></i>
+              </div>
+              <div class="glpi-module-info">
+                <div class="glpi-module-name-row">
+                  <span class="glpi-module-name">Web Player & Rádios Stream</span>
+                  <span class="badge-coming-soon">Futuro Módulo</span>
+                </div>
+                <span class="glpi-module-tag">Estações de áudio, rádios personalizadas e stream contínuo</span>
+              </div>
+            </div>
+            <span style="font-size: 0.8rem; color: var(--text-dim); font-style: italic;">Em desenvolvimento</span>
+          </div>
+
+          <div class="placeholder-service-row">
+            <div class="glpi-module-left">
+              <div class="glpi-module-icon" style="background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.25);">
+                <i data-lucide="list-music" style="width: 20px; height: 20px;"></i>
+              </div>
+              <div class="glpi-module-info">
+                <div class="glpi-module-name-row">
+                  <span class="glpi-module-name">Coleções & Playlists</span>
+                  <span class="badge-coming-soon">Futuro Módulo</span>
+                </div>
+                <span class="glpi-module-tag">Organizador de álbuns, links de streaming e faixas favoritas</span>
+              </div>
+            </div>
+            <span style="font-size: 0.8rem; color: var(--text-dim); font-style: italic;">Em desenvolvimento</span>
+          </div>
+
+          <div class="placeholder-service-row">
+            <div class="glpi-module-left">
+              <div class="glpi-module-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25);">
+                <i data-lucide="sliders" style="width: 20px; height: 20px;"></i>
+              </div>
+              <div class="glpi-module-info">
+                <div class="glpi-module-name-row">
+                  <span class="glpi-module-name">Utilitários de Áudio & Estúdio</span>
+                  <span class="badge-coming-soon">Futuro Módulo</span>
+                </div>
+                <span class="glpi-module-tag">Metrônomo, biblioteca de acordes e ferramentas para músicos</span>
+              </div>
+            </div>
+            <span style="font-size: 0.8rem; color: var(--text-dim); font-style: italic;">Em desenvolvimento</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================
+       5B. PÁGINA DEDICADA: PESSOAL (ESTUDOS & PROJETOS)
+       ======================================================== -->
+  <div id="viewPagePersonal" class="app-view app-view-block portal-layout">
+    <header class="portal-nav">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <button class="btn btn-secondary btn-sm" onclick="switchView('home')" title="Voltar à tela inicial">
+          <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+          <span>Voltar ao Início</span>
+        </button>
+        <div style="height: 20px; width: 1px; background: var(--border-color);"></div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="brand-icon" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(6, 182, 212, 0.15); color: #06b6d4;">
+            <i data-lucide="user" style="width: 17px; height: 17px;"></i>
+          </div>
+          <div>
+            <span style="font-weight: 700; font-size: 1.05rem; color: var(--text-main);">Pessoal</span>
+            <span style="display: block; font-size: 0.70rem; color: var(--text-dim);">Ambiente Pessoal & Estudos</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <button class="btn-icon" onclick="toggleTheme()" title="Alternar tema">
+          <i data-lucide="moon" class="themeIcon"></i>
+        </button>
+
+        <div class="user-menu-wrapper">
+          <div class="user-pill" onclick="toggleUserDropdown('dropdownPagePersonal')">
+            <i data-lucide="user-check" style="width: 15px; height: 15px; color: var(--success);"></i>
+            <span class="userNameDisplay">Administrador</span>
+            <i data-lucide="chevron-down" style="width: 14px; height: 14px; color: var(--text-dim);"></i>
+          </div>
+          <div id="dropdownPagePersonal" class="user-dropdown">
+            <div class="user-dropdown-item admin-only-item" onclick="openAdminModal()" style="display: none;">
+              <i data-lucide="shield-check" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              <span>Administração</span>
+            </div>
+            <div class="user-dropdown-item" onclick="openChangePasswordModal()">
+              <i data-lucide="key" style="width: 15px; height: 15px;"></i>
+              <span>Alterar Senha</span>
+            </div>
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 4px 0;">
+            <div class="user-dropdown-item danger" onclick="handleLogout()">
+              <i data-lucide="log-out" style="width: 15px; height: 15px;"></i>
+              <span>Sair (Logout)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="portal-content">
+      <div class="portal-hero">
+        <h1>
+          <span>Ambiente Pessoal</span>
+          <span style="font-size: 1.5rem;">🎸</span>
+        </h1>
+        <p>Seus materiais de estudo, anotações pessoais e projetos individuais.</p>
+      </div>
+
+      <div class="glpi-panel">
+        <div class="glpi-panel-header">
+          <div class="glpi-panel-title">
+            <i data-lucide="book-open" style="width: 16px; height: 16px; color: #06b6d4;"></i>
+            <span>Módulos & Estudos Pessoais</span>
+          </div>
+          <span class="glpi-panel-badge">1 Módulo Ativo</span>
+        </div>
+
+        <div class="glpi-module-list">
+          <div class="glpi-module-item">
+            <div class="glpi-module-left">
+              <div class="glpi-module-icon" style="background: rgba(6, 182, 212, 0.14); color: #06b6d4; border: 1px solid rgba(6, 182, 212, 0.28);">
+                <i data-lucide="book-open" style="width: 22px; height: 22px;"></i>
+              </div>
+              <div class="glpi-module-info">
+                <div class="glpi-module-name-row">
+                  <span class="glpi-module-name">Aulas de Contrabaixo</span>
+                  <span class="glpi-status-badge active" id="badgeBassLessonsCount">● Módulo Ativo • 22 arquivos .md</span>
+                </div>
+                <span class="glpi-module-tag">Curso completo em Markdown: postura, técnica, teoria, grooves, ritmos brasileiros e setup</span>
+              </div>
+            </div>
+
+            <div class="glpi-module-actions">
+              <button class="btn btn-primary btn-sm" onclick="switchView('contrabaixo')">
+                <span>Acessar Aulas</span>
+                <i data-lucide="arrow-right" style="width: 14px; height: 14px;"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================
+       6. TELA DO MÓDULO URL HUB (CONCENTRADOR DE LINKS)
+       ======================================================== -->
+  <div id="viewUrlHub" class="app-view app-view-block" style="min-height: 100vh; flex-direction: column;">
+
+    <!-- Header do URL Hub com Botão de Voltar ao Trabalho -->
+    <header class="app-header">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <button class="btn btn-secondary" onclick="switchView('pageWork')" title="Voltar ao Ambiente de Trabalho" style="padding: 6px 12px;">
+          <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i>
+          <span style="font-weight: 600;">Trabalho</span>
+        </button>
+
+        <button id="btnMobileMenu" class="btn-icon" style="display: none;" title="Menu">
+          <i data-lucide="menu"></i>
+        </button>
+        
+        <div class="brand" style="cursor: default;">
+          <div class="brand-icon">
+            <i data-lucide="link-2"></i>
+          </div>
+          <div>
+            <span class="brand-title">URL Hub</span>
+            <span class="brand-subtitle">Concentrador de Links</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de busca rápida global -->
+      <div class="search-container">
+        <i data-lucide="search" class="search-icon-left" style="width: 18px; height: 18px;"></i>
+        <input 
+          type="text" 
+          id="globalSearchInput" 
+          class="search-input" 
+          placeholder="Buscar por título, URL, tags ou descrição... (Ctrl + K)"
+          autocomplete="off"
+        >
+        <span class="search-shortcut">/</span>
+      </div>
+
+      <!-- Ações do topo -->
+      <div class="header-actions">
+        <button id="btnOpenNewLink" class="btn btn-primary" title="Adicionar novo link">
+          <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+          <span>Novo Link</span>
+        </button>
+
+        <button id="btnOpenImportExport" class="btn btn-secondary" title="Importar ou Exportar dados">
+          <i data-lucide="arrow-up-down" style="width: 16px; height: 16px;"></i>
+          <span style="display: none; @media(min-width:700px){display:inline;}">Backup</span>
+        </button>
+
+        <button class="btn-icon" onclick="toggleTheme()" title="Alternar tema">
+          <i data-lucide="moon" class="themeIcon"></i>
+        </button>
+
+        <!-- User Profile Dropdown -->
+        <div class="user-menu-wrapper">
+          <div class="user-pill" onclick="toggleUserDropdown('dropdownHub')">
+            <i data-lucide="user" style="width: 14px; height: 14px;"></i>
+            <span class="userNameDisplay">Admin</span>
+            <i data-lucide="chevron-down" style="width: 12px; height: 12px;"></i>
+          </div>
+
+          <div id="dropdownHub" class="user-dropdown">
+            <div class="user-dropdown-item admin-only-item" id="dropdownAdminItemHub" onclick="openAdminModal()" style="display: none;">
+              <i data-lucide="shield-check" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              <span>Administração</span>
+            </div>
+            <div class="user-dropdown-item" onclick="openChangePasswordModal()">
+              <i data-lucide="key" style="width: 15px; height: 15px;"></i>
+              <span>Alterar Senha</span>
+            </div>
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 4px 0;">
+            <div class="user-dropdown-item danger" onclick="handleLogout()">
+              <i data-lucide="log-out" style="width: 15px; height: 15px;"></i>
+              <span>Sair (Logout)</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- Layout do URL Hub (Sidebar + Lista de Links) -->
+    <div class="app-layout">
+      
+      <!-- Sidebar de Navegação e Filtros -->
+      <aside class="app-sidebar" id="appSidebar">
+        <div class="sidebar-section-title">Navegação</div>
+        
+        <div class="sidebar-item active" data-nav="all" onclick="navigateFilter('all')">
+          <div class="sidebar-item-content">
+            <i data-lucide="compass" style="width: 18px; height: 18px;"></i>
+            <span>Todos os Links</span>
+          </div>
+          <span class="sidebar-badge" id="badgeTotalLinks">0</span>
+        </div>
+
+        <div class="sidebar-item" data-nav="favorites" onclick="navigateFilter('favorites')">
+          <div class="sidebar-item-content">
+            <i data-lucide="star" style="width: 18px; height: 18px; color: #f59e0b;"></i>
+            <span>Favoritos</span>
+          </div>
+          <span class="sidebar-badge" id="badgeTotalFavorites">0</span>
+        </div>
+
+        <div class="sidebar-item" data-nav="popular" onclick="navigateFilter('popular')">
+          <div class="sidebar-item-content">
+            <i data-lucide="flame" style="width: 18px; height: 18px; color: #ef4444;"></i>
+            <span>Mais Acessados</span>
+          </div>
+        </div>
+
+        <!-- Pastas / Categorias -->
+        <div class="sidebar-section-title" style="margin-top: 24px;">
+          <span>Pastas & Categorias</span>
+          <button class="btn-icon" id="btnOpenNewCategory" title="Criar nova pasta" style="width: 22px; height: 22px;">
+            <i data-lucide="folder-plus" style="width: 14px; height: 14px;"></i>
+          </button>
+        </div>
+
+        <div id="categoriesList" style="display: flex; flex-direction: column; gap: 2px;">
+          <!-- Inserido dinamicamente via JS -->
+        </div>
+
+        <!-- Tags -->
+        <div class="sidebar-section-title" style="margin-top: 24px;">
+          <span>Tags Populares</span>
+        </div>
+        <div id="tagsCloud" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 6px;">
+          <!-- Inserido dinamicamente via JS -->
+        </div>
+
+        <!-- Footer da Sidebar com Métricas -->
+        <div style="margin-top: auto; padding-top: 20px;">
+          <div class="glass" style="border-radius: var(--radius-md); padding: 12px; font-size: 0.78rem; color: var(--text-dim);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+              <span>Cliques registrados:</span>
+              <strong id="statTotalClicks" style="color: var(--text-main);">0</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+              <span>Autenticação:</span>
+              <strong style="color: var(--success);">Protegido 🔒</strong>
+            </div>
+            <div style="margin-top: 8px; text-align: center;">
+              <a href="/docs" target="_blank" style="color: var(--primary); text-decoration: none; font-size: 0.76rem;">
+                Documentação API Swagger ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Conteúdo Principal do URL Hub -->
+      <main class="app-main">
+        
+        <!-- Barra Superior de Controle e Ordenação -->
+        <div class="view-controls">
+          <div class="view-title-group">
+            <h2 id="currentViewTitle">
+              <i data-lucide="compass" id="currentViewIcon" style="width: 24px; height: 24px; color: var(--primary);"></i>
+              <span id="currentViewText">Todos os Links</span>
+            </h2>
+            <div class="view-subtitle" id="currentViewSubtitle">Exibindo todos os links cadastrados</div>
+          </div>
+
+          <div class="controls-right">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <label for="sortBySelect" style="font-size: 0.82rem; color: var(--text-dim);">Ordenar por:</label>
+              <select id="sortBySelect" class="custom-select">
+                <option value="recent">Mais Recentes</option>
+                <option value="clicks">Mais Acessados 🔥</option>
+                <option value="az">Alfabético (A-Z)</option>
+              </select>
+            </div>
+
+            <div class="view-switch">
+              <button id="btnViewGrid" class="view-btn active" title="Visualização em Grade">
+                <i data-lucide="layout-grid" style="width: 16px; height: 16px;"></i>
+              </button>
+              <button id="btnViewList" class="view-btn" title="Visualização em Lista">
+                <i data-lucide="list" style="width: 16px; height: 16px;"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grade / Lista de Links -->
+        <div id="linksContainer" class="links-grid">
+          <!-- Renderizado dinamicamente via JS -->
+        </div>
+
+      </main>
+
+    </div>
+  </div>
+
+  <!-- ========================================================
+       7. TELA DO MÓDULO: AULAS DE CONTRABAIXO (.md)
+       ======================================================== -->
+  <div id="viewContrabaixo" class="app-view app-view-block" style="min-height: 100vh; flex-direction: column;">
+    <header class="app-header">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <button class="btn btn-secondary" onclick="switchView('pagePersonal')" title="Voltar ao Ambiente Pessoal" style="padding: 6px 12px;">
+          <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i>
+          <span style="font-weight: 600;">Pessoal</span>
+        </button>
+
+        <button id="btnMobileBassMenu" class="btn-icon" style="display: none;" title="Lista de Aulas">
+          <i data-lucide="menu"></i>
+        </button>
+
+        <div class="brand" style="cursor: default;">
+          <div class="brand-icon" style="background: rgba(6, 182, 212, 0.16); color: #06b6d4;">
+            <i data-lucide="book-open"></i>
+          </div>
+          <div>
+            <span class="brand-title">Aulas de Contrabaixo</span>
+            <span class="brand-subtitle">Curso em Markdown (.md)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="search-container">
+        <i data-lucide="search" class="search-icon-left" style="width: 18px; height: 18px;"></i>
+        <input
+          type="text"
+          id="bassSearchInput"
+          class="search-input"
+          placeholder="Filtrar aulas por número, título ou módulo..."
+          autocomplete="off"
+        >
+      </div>
+
+      <div class="header-actions">
+        <span class="glpi-status-badge active" id="bassProgressBadge" style="font-size: 0.78rem; padding: 6px 10px;">
+          0 / 21 estudadas
+        </span>
+
+        <button class="btn-icon" onclick="toggleTheme()" title="Alternar tema">
+          <i data-lucide="moon" class="themeIcon"></i>
+        </button>
+
+        <div class="user-menu-wrapper">
+          <div class="user-pill" onclick="toggleUserDropdown('dropdownContrabaixo')">
+            <i data-lucide="user-check" style="width: 15px; height: 15px; color: var(--success);"></i>
+            <span class="userNameDisplay">Administrador</span>
+            <i data-lucide="chevron-down" style="width: 14px; height: 14px; color: var(--text-dim);"></i>
+          </div>
+          <div id="dropdownContrabaixo" class="user-dropdown">
+            <div class="user-dropdown-item admin-only-item" onclick="openAdminModal()" style="display: none;">
+              <i data-lucide="shield-check" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              <span>Administração</span>
+            </div>
+            <div class="user-dropdown-item" onclick="openChangePasswordModal()">
+              <i data-lucide="key" style="width: 15px; height: 15px;"></i>
+              <span>Alterar Senha</span>
+            </div>
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 4px 0;">
+            <div class="user-dropdown-item danger" onclick="handleLogout()">
+              <i data-lucide="log-out" style="width: 15px; height: 15px;"></i>
+              <span>Sair (Logout)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside class="app-sidebar" id="bassSidebar" style="width: 300px;">
+        <div class="sidebar-section-title">
+          <span>Roteiro & Aulas (.md)</span>
+          <span class="sidebar-badge" id="bassTotalFilesBadge">0</span>
+        </div>
+
+        <div id="bassLessonsList" style="display: flex; flex-direction: column; gap: 4px;">
+          <!-- Renderizado via JS -->
+        </div>
+      </aside>
+
+      <main class="app-main">
+        <div class="bass-toolbar" id="bassLessonToolbar">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span class="bass-lesson-num" id="bassActiveFilename">00-INDICE.md</span>
+            <span style="font-size: 0.82rem; color: var(--text-dim);" id="bassActiveMeta"></span>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnBassPrev" onclick="navigateBassLesson(-1)">
+              <i data-lucide="chevron-left" style="width: 15px; height: 15px;"></i>
+              <span>Anterior</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnBassNext" onclick="navigateBassLesson(1)">
+              <span>Próxima</span>
+              <i data-lucide="chevron-right" style="width: 15px; height: 15px;"></i>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnBassToggleDone" onclick="toggleCurrentBassLessonDone()">
+              <i data-lucide="check-circle" style="width: 15px; height: 15px;"></i>
+              <span>Marcar estudada</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="copyCurrentBassMarkdown()" title="Copiar texto Markdown original">
+              <i data-lucide="copy" style="width: 15px; height: 15px;"></i>
+              <span>Copiar .md</span>
+            </button>
+          </div>
+        </div>
+
+        <article class="bass-markdown-card">
+          <div id="bassMarkdownBody" class="markdown-body">
+            <p>Selecione uma aula na barra lateral para iniciar seus estudos.</p>
+          </div>
+        </article>
+      </main>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal: Administração (Gestão de Usuários & Permissões) -->
+  <div class="modal-backdrop" id="modalAdmin">
+    <div class="modal-content admin-modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="shield-check" style="width: 18px; height: 18px; color: var(--primary);"></i>
+          <span>Administração • Usuários e Permissões</span>
+        </h3>
+        <button class="btn-icon" onclick="closeModal('modalAdmin')">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+        </button>
+      </div>
+      <div class="modal-body" style="padding-top: 10px;">
+
+        <!-- Seção: Novo Usuário -->
+        <details class="admin-details-form" id="detailsNewUser" style="margin-bottom: 20px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 16px;">
+          <summary style="font-weight: 700; font-size: 0.92rem; color: var(--text-main); cursor: pointer; display: flex; align-items: center; gap: 8px; user-select: none;">
+            <i data-lucide="user-plus" style="width: 16px; height: 16px; color: var(--primary);"></i>
+            <span>Cadastrar Novo Usuário</span>
+            <span style="font-size: 0.72rem; color: var(--text-dim); font-weight: normal; margin-left: auto;">(Clique para expandir)</span>
+          </summary>
+
+          <form id="formCreateUser" onsubmit="handleCreateUserSubmit(event)" style="margin-top: 14px;">
+            <div id="adminCreateUserError" class="login-error"></div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label class="form-label" for="newUserFullName">Nome Completo *</label>
+                <input type="text" id="newUserFullName" class="form-input" placeholder="Ex: Mariana Souza" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="newUsername">Usuário / Login *</label>
+                <input type="text" id="newUsername" class="form-input" placeholder="Ex: mariana" required autocomplete="off">
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 10px;">
+              <label class="form-label" for="newUserPassword">Senha Inicial * (mínimo 4 caracteres)</label>
+              <input type="password" id="newUserPassword" class="form-input" placeholder="••••••••" required minlength="4">
+            </div>
+
+            <div class="form-group" style="margin-top: 12px;">
+              <label class="form-label" style="font-weight: 600;">Permissões de Visualização de Menus:</label>
+              <p style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 6px;">
+                Defina quais dos 3 menus este novo usuário poderá visualizar:
+              </p>
+              <div class="perm-checkbox-group">
+                <label class="perm-checkbox-item">
+                  <input type="checkbox" id="permHome" checked>
+                  <span>🏠 <strong>Home</strong> (Uso Doméstico)</span>
+                </label>
+
+                <label class="perm-checkbox-item">
+                  <input type="checkbox" id="permWork" checked>
+                  <span>💼 <strong>Trabalho</strong> (URL Hub & Módulos)</span>
+                </label>
+
+                <label class="perm-checkbox-item">
+                  <input type="checkbox" id="permMusic" checked>
+                  <span>🎵 <strong>Música</strong> (Áudio & Mídia)</span>
+                </label>
+
+                <label class="perm-checkbox-item">
+                  <input type="checkbox" id="permPersonal" checked>
+                  <span>👤 <strong>Pessoal</strong> (Estudos & Contrabaixo)</span>
+                </label>
+
+                <label class="perm-checkbox-item" style="border-top: 1px solid var(--border-color); padding-top: 6px; grid-column: 1/-1;">
+                  <input type="checkbox" id="permAdmin">
+                  <span style="color: var(--primary);">⭐ <strong>Acesso Administrador</strong> (Pode gerenciar usuários)</span>
+                </label>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
+              <button type="submit" class="btn btn-primary" id="btnCreateUserSubmit">
+                <i data-lucide="plus" style="width: 15px; height: 15px;"></i>
+                <span>Salvar e Criar Usuário</span>
+              </button>
+            </div>
+          </form>
+        </details>
+
+        <!-- Seção: Lista de Usuários -->
+        <div>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+            <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
+              <i data-lucide="users" style="width: 16px; height: 16px; color: var(--primary);"></i>
+              <span>Usuários Cadastrados</span>
+            </h4>
+            <button class="btn btn-secondary btn-sm" onclick="loadAdminUsers()" title="Atualizar lista">
+              <i data-lucide="refresh-cw" style="width: 13px; height: 13px;"></i>
+              <span>Atualizar</span>
+            </button>
+          </div>
+
+          <div style="overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Usuário</th>
+                  <th>Perfil</th>
+                  <th>Menus Liberados</th>
+                  <th style="text-align: right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersTableBody">
+                <!-- Renderizado via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modalAdmin')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Permissões do Usuário -->
+  <div class="modal-backdrop" id="modalEditUser">
+    <div class="modal-content" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="sliders" style="width: 18px; height: 18px; color: var(--primary);"></i>
+          <span>Editar Permissões</span>
+        </h3>
+        <button class="btn-icon" onclick="closeModal('modalEditUser')">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+        </button>
+      </div>
+      <form id="formEditUser" onsubmit="handleEditUserSubmit(event)">
+        <input type="hidden" id="editUserId" value="">
+        <div class="modal-body">
+          <div id="editUserError" class="login-error"></div>
+
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label" for="editUserFullName">Nome Completo</label>
+            <input type="text" id="editUserFullName" class="form-input" required>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label" for="editUsernameDisplay">Login / Usuário</label>
+            <input type="text" id="editUsernameDisplay" class="form-input" disabled style="opacity: 0.7;">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" style="font-weight: 600;">Menus que o usuário pode visualizar:</label>
+            <div class="perm-checkbox-group" style="grid-template-columns: 1fr;">
+              <label class="perm-checkbox-item">
+                <input type="checkbox" id="editPermHome">
+                <span>🏠 Visualizar <strong>Home</strong> (Uso Doméstico)</span>
+              </label>
+
+              <label class="perm-checkbox-item">
+                <input type="checkbox" id="editPermWork">
+                <span>💼 Visualizar <strong>Trabalho</strong> (URL Hub & Módulos)</span>
+              </label>
+
+              <label class="perm-checkbox-item">
+                <input type="checkbox" id="editPermMusic">
+                <span>🎵 Visualizar <strong>Música</strong> (Áudio & Mídia)</span>
+              </label>
+
+              <label class="perm-checkbox-item">
+                <input type="checkbox" id="editPermPersonal">
+                <span>👤 Visualizar <strong>Pessoal</strong> (Estudos & Contrabaixo)</span>
+              </label>
+
+              <label class="perm-checkbox-item" style="border-top: 1px solid var(--border-color); padding-top: 8px;">
+                <input type="checkbox" id="editPermAdmin">
+                <span style="color: var(--primary);">⭐ Acesso <strong>Administrador</strong></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 14px;">
+            <label class="form-label" for="editUserNewPassword">Redefinir Senha (opcional)</label>
+            <input type="password" id="editUserNewPassword" class="form-input" placeholder="Deixe em branco para manter a senha atual">
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalEditUser')">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnEditUserSubmit">Salvar Permissões</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Alterar Senha -->
+  <div class="modal-backdrop" id="modalChangePassword">
+    <div class="modal-content" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="key" style="width: 18px; height: 18px; color: var(--primary);"></i>
+          <span>Alterar Senha de Acesso</span>
+        </h3>
+        <button class="btn-icon" onclick="closeModal('modalChangePassword')">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+        </button>
+      </div>
+      <form id="formChangePassword" onsubmit="handleChangePasswordSubmit(event)">
+        <div class="modal-body">
+          <div id="changePasswordError" class="login-error"></div>
+
+          <div class="form-group">
+            <label class="form-label" for="currentPassword">Senha Atual *</label>
+            <input type="password" id="currentPassword" class="form-input" placeholder="Digite sua senha atual" required autocomplete="current-password">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="newPassword">Nova Senha * (mínimo 4 caracteres)</label>
+            <input type="password" id="newPassword" class="form-input" placeholder="Digite a nova senha segura" required minlength="4" autocomplete="new-password">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="confirmNewPassword">Confirmar Nova Senha *</label>
+            <input type="password" id="confirmNewPassword" class="form-input" placeholder="Repita a nova senha" required minlength="4" autocomplete="new-password">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalChangePassword')">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnChangePasswordSubmit">Salvar Nova Senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Informações de Projetos e Módulos -->
+  <div class="modal-backdrop" id="modalProjectInfo">
+    <div class="modal-content" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="projectInfoTitle">Informações do Módulo</h3>
+        <button class="btn-icon" onclick="closeModal('modalProjectInfo')">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="projectInfoBody">
+        <!-- Preenchido via JS -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modalProjectInfo')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Link -->
+  <div class="modal-backdrop" id="modalLink">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalLinkTitle">Adicionar Novo Link</h3>
+        <button class="btn-icon" onclick="closeModal('modalLink')">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+        </button>
+      </div>
+      <form id="formLink">
+        <input type="hidden" id="linkId" value="">
+        <div class="modal-body">
+          
+          <div class="form-group">
+            <label class="form-label" for="linkUrl">URL do Link *</label>
+            <div class="input-with-action">
+              <input 
+                type="text" 
+                id="linkUrl" 
+                class="form-input" 
+                placeholder="https://exemplo.com/pagina" 
+                required 
+                onblur="handleUrlBlur()"
+              >
+              <button type="button" class="btn btn-secondary" id="btnAutoFetch" onclick="fetchMetadataFromInput()" title="Preencher título e descrição automaticamente a partir do site">
+                <i data-lucide="sparkles" style="width: 15px; height: 15px; color: #8b5cf6;"></i>
+                <span>Auto</span>
+              </button>
+            </div>
+            <small style="font-size: 0.75rem; color: var(--text-dim);">Clique em "Auto" para buscar o título e a descrição direto da página.</small>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="linkTitle">Título do Link *</label>
+            <input type="text" id="linkTitle" class="form-input" placeholder="Ex: Documentação Python" required>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label class="form-label" for="linkCategory">Pasta / Categoria</label>
+              <select id="linkCategory" class="form-select">
+                <!-- Opções populadas via JS -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="linkTags">Tags (separadas por vírgula)</label>
+              <input type="text" id="linkTags" class="form-input" placeholder="dev, python, api">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="linkDescription">Descrição / Notas (opcional)</label>
+            <textarea id="linkDescription" class="form-textarea" rows="3" placeholder="Breve resumo sobre o que contém este link..."></textarea>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+            <input type="checkbox" id="linkFavorite" style="width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary);">
+            <label for="linkFavorite" style="font-size: 0.88rem; cursor: pointer;">Marcar como Favorito ⭐</label>
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalLink')">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveLinkSubmit">Salvar Link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Categoria -->
+  <div class="modal-backdrop" id="modalCategory">
+    <div class="modal-content" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalCategoryTitle">Nova Categoria</h3>
+        <button class="btn-icon" onclick="closeModal('modalCategory')">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+        </button>
+      </div>
+      <form id="formCategory">
+        <input type="hidden" id="categoryId" value="">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label" for="categoryName">Nome da Pasta/Categoria *</label>
+            <input type="text" id="categoryName" class="form-input" placeholder="Ex: Finanças, Cursos, Ferramentas" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Cor de Destaque</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <input type="color" id="categoryColor" value="#3b82f6" style="width: 42px; height: 36px; padding: 2px; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; background: transparent;">
+              <div id="colorPresets" style="display: flex; gap: 6px;">
+                <span class="color-dot" style="background:#3b82f6;" onclick="selectColor('#3b82f6')"></span>
+                <span class="color-dot" style="background:#10b981;" onclick="selectColor('#10b981')"></span>
+                <span class="color-dot" style="background:#8b5cf6;" onclick="selectColor('#8b5cf6')"></span>
+                <span class="color-dot" style="background:#ef4444;" onclick="selectColor('#ef4444')"></span>
+                <span class="color-dot" style="background:#f59e0b;" onclick="selectColor('#f59e0b')"></span>
+                <span class="color-dot" style="background:#06b6d4;" onclick="selectColor('#06b6d4')"></span>
+                <span class="color-dot" style="background:#ec4899;" onclick="selectColor('#ec4899')"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalCategory')">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveCategorySubmit">Salvar Categoria</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Importar & Exportar -->
+  <div class="modal-backdrop" id="modalImportExport">
+    <div class="modal-content" style="max-width: 580px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Backup, Importação e Exportação</h3>
+        <button class="btn-icon" onclick="closeModal('modalImportExport')">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        
+        <!-- Exportar -->
+        <div>
+          <h4 style="font-size: 0.95rem; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="download" style="width: 16px; height: 16px; color: var(--primary);"></i>
+            Exportar Dados
+          </h4>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px;">
+            Baixe seus links para backup seguro ou para transferir direto para seu navegador (Chrome, Edge, Firefox).
+          </p>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button onclick="handleExport('json')" class="btn btn-secondary">
+              <i data-lucide="file-json" style="width: 16px; height: 16px;"></i>
+              Exportar Backup JSON
+            </button>
+            <button onclick="handleExport('html')" class="btn btn-secondary">
+              <i data-lucide="globe" style="width: 16px; height: 16px;"></i>
+              Exportar Favoritos (HTML Navegador)
+            </button>
+          </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 8px 0;">
+
+        <!-- Importar -->
+        <div>
+          <h4 style="font-size: 0.95rem; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="upload" style="width: 16px; height: 16px; color: var(--success);"></i>
+            Importar Favoritos ou Backup
+          </h4>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px;">
+            Selecione um arquivo de favoritos exportado do seu navegador (formato HTML) ou um backup em JSON.
+          </p>
+          
+          <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+            <i data-lucide="file-up" style="width: 36px; height: 36px; color: var(--primary); margin-bottom: 8px;"></i>
+            <p style="font-size: 0.88rem; font-weight: 500;">Clique ou arraste seu arquivo .json ou .html aqui</p>
+            <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 4px;">Suporta Chrome, Edge, Firefox, Brave e backups do URL Hub</p>
+            <input type="file" id="fileInput" accept=".json,.html,.htm" style="display: none;" onchange="handleFileSelected(event)">
+          </div>
+
+          <div id="importStatus" style="margin-top: 10px; font-size: 0.85rem; display: none;"></div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modalImportExport')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container de Toasts -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Script da Aplicação com cache-busting -->
+  <script src="/static/app.js?v=2.6"></script>
+
+  <style>
+    .color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: inline-block;
+      transition: transform 0.15s ease;
+      border: 2px solid transparent;
+    }
+    .color-dot:hover {
+      transform: scale(1.15);
+      border-color: white;
+    }
+  </style>
+
+</body>
+</html>
